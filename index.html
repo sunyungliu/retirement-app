@@ -1,0 +1,278 @@
+<!DOCTYPE html>
+<html lang="zh-TW">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>退休倒數進階版 - 明顯欄位</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <style>
+        body { -webkit-tap-highlight-color: transparent; }
+        .bg-gradient-header { background: linear-gradient(135deg, #1e3a8a 0%, #3b82f6 100%); }
+        .glass-card { background: rgba(255, 255, 255, 0.95); backdrop-filter: blur(10px); }
+        /* 讓輸入欄位更明顯的樣式 */
+        .prominent-input {
+            width: 100%;
+            padding: 1rem; /* p-4, 加大觸控面積 */
+            background-color: #f9fafb; /* bg-gray-50 */
+            border-radius: 16px; /* rounded-2xl */
+            border: 2px solid #e5e7eb; /* border-gray-200 */
+            font-size: 1.125rem; /* text-lg */
+            transition: all 0.3s ease;
+        }
+        .prominent-input:focus {
+            background-color: #fff;
+            border-color: #60a5fa; /* border-blue-400 */
+            box-shadow: 0 0 0 3px rgba(96, 165, 250, 0.2); /* 焦點陰影 */
+            outline: none;
+        }
+        .prominent-input-group label {
+            transition: color 0.3s ease;
+        }
+        .prominent-input-group:focus-within label {
+            color: #1e3a8a; /* 焦點時標籤顏色 */
+            font-weight: 700;
+        }
+    </style>
+</head>
+<body class="bg-gray-100 min-h-screen font-sans text-gray-900 pb-10">
+
+    <!-- Header -->
+    <header class="bg-gradient-header text-white pt-10 pb-16 px-6 rounded-b-[32px] shadow-lg mb-[-40px]">
+        <h1 class="text-3xl font-bold">退休倒數計劃</h1>
+        <p class="text-blue-100 text-base opacity-80 mt-2">精確模擬資產複利成長</p>
+    </header>
+
+    <main class="px-5 space-y-6">
+        
+        <!-- 1. 退休目標 -->
+        <section class="glass-card p-6 rounded-2xl shadow-sm border border-gray-100 prominent-input-group">
+            <label for="targetAsset" class="block text-blue-900 text-sm font-bold tracking-wider mb-3 uppercase flex items-center">
+                Retirement Target 🎯
+            </label>
+            <div class="flex items-center border-b-4 border-gray-200 focus-within:border-blue-600 py-2 transition-colors">
+                <span class="text-3xl font-black text-gray-400 mr-2">$</span>
+                <input type="number" id="targetAsset" placeholder="目標資產 (例如: 30000000)" 
+                       class="w-full text-3xl font-black outline-none bg-transparent prominent-input" oninput="calculate()">
+            </div>
+        </section>
+
+        <!-- 2. 資產與回報率 -->
+        <section class="glass-card p-6 rounded-2xl shadow-sm border border-gray-100 prominent-input-group">
+            <h2 class="text-base font-bold text-gray-800 mb-5 flex items-center">
+                <span class="bg-blue-100 p-2 rounded-lg mr-3">💰</span> 資產配置與預期年化 (%)
+            </h2>
+            
+            <div class="space-y-6">
+                <!-- 股票 -->
+                <div class="grid grid-cols-2 gap-5 prominent-input-group">
+                    <div>
+                        <label for="assetStocks" class="text-xs text-gray-500 mb-2 block flex items-center font-semibold">
+                           <span class="mr-1">📈</span> 現有股票資產
+                        </label>
+                        <input type="number" id="assetStocks" class="prominent-input" oninput="calculate()">
+                    </div>
+                    <div>
+                        <label for="rateStocks" class="text-xs text-blue-600 mb-2 block flex items-center font-semibold">
+                           <span class="mr-1">％</span> 股票報酬率
+                        </label>
+                        <input type="number" id="rateStocks" placeholder="如: 7" class="prominent-input" oninput="calculate()">
+                    </div>
+                </div>
+
+                <!-- 債券 -->
+                <div class="grid grid-cols-2 gap-5 prominent-input-group">
+                    <div>
+                        <label for="assetBonds" class="text-xs text-gray-500 mb-2 block flex items-center font-semibold">
+                           <span class="mr-1">🏦</span> 現有債券資產
+                        </label>
+                        <input type="number" id="assetBonds" class="prominent-input" oninput="calculate()">
+                    </div>
+                    <div>
+                        <label for="rateBonds" class="text-xs text-blue-600 mb-2 block flex items-center font-semibold">
+                           <span class="mr-1">％</span> 債券報酬率
+                        </label>
+                        <input type="number" id="rateBonds" placeholder="如: 3" class="prominent-input" oninput="calculate()">
+                    </div>
+                </div>
+
+                <!-- 保險 -->
+                <div class="grid grid-cols-2 gap-5 prominent-input-group">
+                    <div>
+                        <label for="assetInsurance" class="text-xs text-gray-500 mb-2 block flex items-center font-semibold">
+                           <span class="mr-1">🛡️</span> 現有保險現值
+                        </label>
+                        <input type="number" id="assetInsurance" class="prominent-input" oninput="calculate()">
+                    </div>
+                    <div>
+                        <label for="rateInsurance" class="text-xs text-blue-600 mb-2 block flex items-center font-semibold">
+                           <span class="mr-1">％</span> 保險報酬率
+                        </label>
+                        <input type="number" id="rateInsurance" placeholder="如: 2" class="prominent-input" oninput="calculate()">
+                    </div>
+                </div>
+            </div>
+            
+            <div class="mt-6 pt-5 border-t flex justify-between items-end">
+                <span class="text-gray-500 text-sm">目前總資產計</span>
+                <span id="totalCurrentAsset" class="text-3xl font-black text-blue-600">0</span>
+            </div>
+        </section>
+
+        <!-- 3. 收支 -->
+        <section class="glass-card p-6 rounded-2xl shadow-sm border border-gray-100 prominent-input-group">
+            <h2 class="text-base font-bold text-gray-800 mb-5 flex items-center">
+                <span class="bg-green-100 p-2 rounded-lg mr-3">💵</span> 每年儲蓄試算 (全額投入股票)
+            </h2>
+            <div class="grid grid-cols-2 gap-5 prominent-input-group">
+                <div>
+                    <label for="annualIncome" class="text-xs text-gray-500 mb-2 block font-semibold flex items-center">
+                        <span class="mr-1">💰</span> 每年總薪資
+                    </label>
+                    <input type="number" id="annualIncome" class="prominent-input" oninput="calculate()">
+                </div>
+                <div>
+                    <label for="annualExpense" class="text-xs text-gray-500 mb-2 block font-semibold flex items-center">
+                        <span class="mr-1">🛑</span> 每年總支出
+                    </label>
+                    <input type="number" id="annualExpense" class="prominent-input" oninput="calculate()">
+                </div>
+            </div>
+        </section>
+
+        <!-- 4. 結果看板 -->
+        <section id="resultSection" class="hidden">
+            <div class="bg-blue-600 rounded-[24px] p-8 text-white text-center shadow-xl shadow-blue-200 mb-6">
+                <p class="text-blue-100 text-base font-medium mb-2">預計達成退休目標還需</p>
+                <div class="flex items-baseline justify-center">
+                    <span id="yearsRemaining" class="text-6xl font-black mr-3">--</span>
+                    <span class="text-2xl">年</span>
+                </div>
+                <div id="gapMessage" class="mt-4 text-xs bg-blue-700 bg-opacity-60 py-3 px-5 rounded-full inline-block text-blue-50 font-medium"></div>
+            </div>
+
+            <!-- 圖表卡片 -->
+            <div class="glass-card p-5 rounded-2xl shadow-sm border border-gray-100">
+                <h3 class="text-sm font-bold text-gray-400 uppercase mb-5 tracking-widest flex items-center">
+                    <span class="bg-gray-100 p-1 rounded-md mr-2">📊</span> Growth Forecast
+                </h3>
+                <div class="w-full h-72">
+                    <canvas id="growthChart"></canvas>
+                </div>
+            </div>
+        </section>
+
+    </main>
+
+    <script>
+        const fields = [
+            'targetAsset', 'assetStocks', 'rateStocks', 'assetBonds', 
+            'rateBonds', 'assetInsurance', 'rateInsurance', 'annualIncome', 'annualExpense'
+        ];
+        let myChart = null;
+
+        window.onload = () => {
+            fields.forEach(f => {
+                const val = localStorage.getItem(f);
+                if (val) document.getElementById(f).value = val;
+            });
+            calculate();
+        };
+
+        function calculate() {
+            fields.forEach(f => localStorage.setItem(f, document.getElementById(f).value));
+
+            const target = parseFloat(document.getElementById('targetAsset').value) || 0;
+            let s_asset = parseFloat(document.getElementById('assetStocks').value) || 0;
+            const s_rate = (parseFloat(document.getElementById('rateStocks').value) || 0) / 100;
+            let b_asset = parseFloat(document.getElementById('assetBonds').value) || 0;
+            const b_rate = (parseFloat(document.getElementById('rateBonds').value) || 0) / 100;
+            let i_asset = parseFloat(document.getElementById('assetInsurance').value) || 0;
+            const i_rate = (parseFloat(document.getElementById('rateInsurance').value) || 0) / 100;
+
+            const income = parseFloat(document.getElementById('annualIncome').value) || 0;
+            const expense = parseFloat(document.getElementById('annualExpense').value) || 0;
+            const netSavings = income - expense;
+
+            const currentTotal = s_asset + b_asset + i_asset;
+            document.getElementById('totalCurrentAsset').innerText = Math.round(currentTotal).toLocaleString();
+
+            if (target > 0) {
+                document.getElementById('resultSection').classList.remove('hidden');
+                
+                let labels = ['現在'];
+                let dataPoints = [Math.round(currentTotal)];
+                let yearCount = 0;
+                let currentYearTotal = currentTotal;
+
+                // 為了避免無窮迴圈，限制最多計算 60 年
+                while (currentYearTotal < target && yearCount < 60) {
+                    yearCount++;
+                    s_asset = s_asset * (1 + s_rate);
+                    b_asset = b_asset * (1 + b_rate);
+                    i_asset = i_asset * (1 + i_rate);
+                    
+                    s_asset += netSavings;
+
+                    currentYearTotal = s_asset + b_asset + i_asset;
+                    
+                    labels.push(`${yearCount}y`);
+                    dataPoints.push(Math.round(currentYearTotal));
+                }
+
+                document.getElementById('yearsRemaining').innerText = yearCount >= 60 ? "60+" : yearCount;
+                document.getElementById('gapMessage').innerText = `目標缺口: $${Math.max(0, Math.round(target - currentTotal)).toLocaleString()}`;
+                
+                renderChart(labels, dataPoints, target);
+            }
+        }
+
+        function renderChart(labels, data, target) {
+            const ctx = document.getElementById('growthChart').getContext('2d');
+            if (myChart) myChart.destroy();
+
+            myChart = new Chart(ctx, {
+                type: 'line',
+                data: {
+                    labels: labels,
+                    datasets: [{
+                        label: '預估資產',
+                        data: data,
+                        borderColor: '#3b82f6',
+                        backgroundColor: 'rgba(59, 130, 246, 0.1)',
+                        fill: true,
+                        tension: 0.4,
+                        pointRadius: 3,
+                        borderWidth: 4,
+                        pointBackgroundColor: '#fff',
+                        pointBorderColor: '#3b82f6',
+                        pointBorderWidth: 2
+                    }, {
+                        label: '目標',
+                        data: Array(labels.length).fill(target),
+                        borderColor: '#f87171',
+                        borderDash: [8, 5],
+                        pointRadius: 0,
+                        fill: false,
+                        borderWidth: 2
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    plugins: { legend: { display: false } },
+                    scales: {
+                        x: { grid: { display: false } },
+                        y: { 
+                            ticks: { 
+                                callback: v => v >= 10000 ? (v/10000) + '萬' : v 
+                            },
+                            grid: { color: '#f3f4f6' }
+                        }
+                    }
+                }
+            });
+        }
+    </script>
+</body>
+</html>
